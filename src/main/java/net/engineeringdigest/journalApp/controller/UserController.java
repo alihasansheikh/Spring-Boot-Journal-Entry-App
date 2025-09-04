@@ -4,14 +4,12 @@ package net.engineeringdigest.journalApp.controller;
 import lombok.extern.slf4j.Slf4j;
 import net.engineeringdigest.journalApp.entity.User;
 import net.engineeringdigest.journalApp.service.UserService;
-import org.bson.types.ObjectId;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
-import java.util.Optional;
 
 @Slf4j
 @RestController
@@ -21,33 +19,11 @@ public class UserController {
     @Autowired
     UserService userService;
 
-    @GetMapping
-    public ResponseEntity<List<User>>  getAll(){
-        List<User> ul=userService.getAll();
-        if (ul!=null && !ul.isEmpty()) return  new ResponseEntity(ul,HttpStatus.OK);
-        return new ResponseEntity(HttpStatus.NOT_FOUND);
-    }
 
-    @GetMapping("/{username}")
-    public ResponseEntity<?> getByUsername(@PathVariable String username,@RequestBody User user){
-        User userNew=userService.findByUsername(username);
-        if (userNew!=null){
-            return new ResponseEntity(userNew,HttpStatus.OK);
-        }
-        return new ResponseEntity(HttpStatus.NOT_FOUND);
-    }
 
-    @PostMapping
-    public ResponseEntity<?> createUser(@RequestBody User user){
-        try {
-            userService.saveEntry(user);
-            return new ResponseEntity(HttpStatus.CREATED);
-        }
-        catch (Exception e){
-            log.error(String.valueOf(e));
-            return new ResponseEntity(HttpStatus.BAD_REQUEST);
-        }
-    }
+
+
+
 
 //    @PutMapping("{id}") //This function is made based on user id
 //    public ResponseEntity<?> updateUser(@PathVariable ObjectId id, @RequestBody User user){
@@ -62,16 +38,24 @@ public class UserController {
 //    }
 
 
-    @PutMapping("{username}") //This function is made based on username
-    public ResponseEntity<?> updateUser(@PathVariable String username,@RequestBody User user){
+    @PutMapping
+    public ResponseEntity<?> updateUser(@RequestBody User user){
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        String username = authentication.getName();
         User old= userService.findByUsername(username);
-        if (old!=null){
             old.setUsername(user.getUsername());
             old.setPassword(user.getPassword());
-            userService.saveEntry(old);
+            userService.saveNewEntry(old);
             return new ResponseEntity(HttpStatus.OK);
-        }
-        return new ResponseEntity(HttpStatus.NOT_FOUND);
+
+    }
+
+    @DeleteMapping
+    public ResponseEntity<?> delUser(){
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        String username = authentication.getName();
+        userService.delByID(userService.findByUsername(username).getId());
+        return new ResponseEntity(HttpStatus.OK);
     }
 
 

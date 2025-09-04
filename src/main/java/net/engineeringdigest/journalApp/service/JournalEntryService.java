@@ -51,13 +51,22 @@ public class JournalEntryService {
     public Optional<JournalEntry> getById(ObjectId id){
         return journalEntryRepository.findById(id);
     }
-    public void delByID(ObjectId id,String username){
-         User user=userService.findByUsername(username);
-        user.getJournalEntries().removeIf(x -> x.getId().equals(id));
-        userService.saveEntry(user);
-        journalEntryRepository.deleteById(id);
 
-
+    @Transactional
+    public boolean delByID(ObjectId id,String username){
+        boolean removed=false;
+        try {
+            User user=userService.findByUsername(username);
+            removed = user.getJournalEntries().removeIf(x -> x.getId().equals(id));
+            if (removed) {
+                userService.saveEntry(user);
+                journalEntryRepository.deleteById(id);
+            }
+        } catch (Exception e) {
+            System.out.println(e);
+            throw new RuntimeException("There was an error deleting the entry by id",e);
+        }
+        return removed;
     }
 
 

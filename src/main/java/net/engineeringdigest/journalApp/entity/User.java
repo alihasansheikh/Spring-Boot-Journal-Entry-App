@@ -28,5 +28,6 @@ public class User {
 
     @DBRef
     List<JournalEntry> journalEntries= new ArrayList<>();
+    List<String> roles= new ArrayList<>(); //wat are the user roles(what he can do)
 
 }
